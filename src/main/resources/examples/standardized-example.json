@@ -1,0 +1,19 @@
+{
+  "modellingLanguage": "en",
+  "metaModelVersion": "1.0",
+  "model": {
+    "Actor": [
+      "actor-1",
+      "actor-2"
+    ],
+    "ValueObject": [
+      "value-object-1"
+    ],
+    "Offers": [
+      {
+        "provider": "actor-1",
+        "offeredObject": "value-object-1"
+      }
+    ]
+  }
+}
