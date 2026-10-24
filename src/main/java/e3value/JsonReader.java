@@ -13,7 +13,7 @@ import java.util.Map;
 
 public class JsonReader {
 
-  ObjectMapper mapper = new ObjectMapper();
+  private final ObjectMapper mapper = new ObjectMapper();
 
   StandardizedModel read() throws IOException {
 
