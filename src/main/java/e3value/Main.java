@@ -6,6 +6,7 @@ public class Main {
 
   public static void main(String[] args) throws IOException {
     JsonReader jsonReader = new JsonReader();
-    jsonReader.read();
+    GraphMapper graphMapper = new GraphMapper(jsonReader.read());
+    graphMapper.map();
   }
 }
