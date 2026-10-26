@@ -24,7 +24,7 @@ public class GraphMapper {
     mapNodes(nodes);
     mapRelations(nodes, edges);
 
-    return new GraphModel("", "", standardizedModel.metadata(), nodes, edges);
+    return new GraphModel("12345", "TestModel", standardizedModel.metadata(), nodes, edges);
   }
 
   private void mapNodes(List<GraphNode> nodes) {
