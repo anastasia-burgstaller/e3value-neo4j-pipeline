@@ -1,4 +1,4 @@
-package e3value.Cypher;
+package e3value.cypher;
 
 import java.util.Map;
 
