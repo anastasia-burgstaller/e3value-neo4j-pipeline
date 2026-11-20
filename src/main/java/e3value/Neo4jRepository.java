@@ -1,6 +1,6 @@
 package e3value;
 
-import e3value.Cypher.CypherStatement;
+import e3value.cypher.CypherStatement;
 import e3value.graph.GraphEdge;
 import e3value.graph.GraphModel;
 import e3value.graph.GraphNode;
