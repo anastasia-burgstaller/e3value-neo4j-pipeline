@@ -1,4 +1,4 @@
-package e3value.model;
+package e3value.standardized;
 
 import java.util.List;
 import java.util.Map;

@@ -1,5 +1,6 @@
-package e3value;
+package e3value.neo4j;
 
+import e3value.neo4j.model.IntermediateModel;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -15,7 +16,7 @@ public class JsonReader {
 
   private final ObjectMapper mapper = new ObjectMapper();
 
-  StandardizedModel read() throws IOException {
+  public IntermediateModel read() throws IOException {
 
     String exampleJson = "src/main/resources/examples/standardized-example.json";
 
@@ -54,7 +55,7 @@ public class JsonReader {
         }
       }
 
-      return new StandardizedModel(metadata, elements, relations);
+      return new IntermediateModel(metadata, elements, relations);
     }
   }
 }

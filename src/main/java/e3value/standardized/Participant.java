@@ -1,4 +1,4 @@
-package e3value.model;
+package e3value.standardized;
 
 public record Participant (
     String role,

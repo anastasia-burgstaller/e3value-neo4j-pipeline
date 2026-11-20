@@ -1,13 +1,12 @@
-package e3value.io;
+package e3value.converter;
 
-import e3value.model.E3ValueRelationType;
-import e3value.model.Individual;
-import e3value.model.IndividualType;
-import e3value.model.MetaModel;
-import e3value.model.Model;
-import e3value.model.Participant;
-import e3value.model.Relation;
-import e3value.model.RelationType;
+import e3value.standardized.Individual;
+import e3value.standardized.IndividualType;
+import e3value.standardized.StandardizedJsonModel;
+import e3value.standardized.ModelData;
+import e3value.standardized.Participant;
+import e3value.standardized.Relation;
+import e3value.standardized.RelationType;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
@@ -96,7 +95,7 @@ public class E3ValueTransformer {
     return relationTypes;
   }
 
-  public MetaModel transform(JsonNode input) {
+  public StandardizedJsonModel transform(JsonNode input) {
     Map<String, JsonNode> individuals = collectIndividuals(input);
 
     Map<String, List<JsonNode>> groups = groupIndividualsByType(individuals);
@@ -107,18 +106,18 @@ public class E3ValueTransformer {
 
     List<RelationType> relationTypes = createRelationTypes(groupedRelations);
 
-    Model model = new Model(
+    ModelData modelData = new ModelData(
         input.path("id").asString(),
         input.path("name").asString(),
         individualTypes,
         relationTypes
     );
 
-    return new MetaModel(
+    return new StandardizedJsonModel(
         "e3value",
         null,
         null,
-        model
+        modelData
     );
   }
 

@@ -1,4 +1,4 @@
-package e3value.graph;
+package e3value.neo4j.graph;
 
 import java.util.List;
 import java.util.Map;

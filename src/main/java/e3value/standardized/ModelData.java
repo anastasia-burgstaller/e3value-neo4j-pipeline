@@ -1,8 +1,8 @@
-package e3value.model;
+package e3value.standardized;
 
 import java.util.List;
 
-public record Model(
+public record ModelData(
     String id,
     String name,
     List<IndividualType> individualTypes,

@@ -1,8 +1,9 @@
-package e3value;
+package e3value.neo4j;
 
-import e3value.graph.GraphEdge;
-import e3value.graph.GraphModel;
-import e3value.graph.GraphNode;
+import e3value.neo4j.graph.GraphEdge;
+import e3value.neo4j.graph.GraphModel;
+import e3value.neo4j.graph.GraphNode;
+import e3value.neo4j.model.IntermediateModel;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
@@ -11,24 +12,24 @@ import java.util.Map;
 
 public class GraphMapper {
 
-  private final StandardizedModel standardizedModel;
+  private final IntermediateModel intermediateModel;
 
-  GraphMapper(StandardizedModel standardizedModel) {
-    this.standardizedModel = standardizedModel;
+  public GraphMapper(IntermediateModel intermediateModel) {
+    this.intermediateModel = intermediateModel;
   }
 
-  GraphModel map() {
+  public GraphModel map() {
     List<GraphNode> nodes = new ArrayList<>();
     List<GraphEdge> edges = new ArrayList<>();
 
     mapNodes(nodes);
     mapRelations(nodes, edges);
 
-    return new GraphModel("12345", "TestModel", standardizedModel.metadata(), nodes, edges);
+    return new GraphModel("12345", "TestModel", intermediateModel.metadata(), nodes, edges);
   }
 
   private void mapNodes(List<GraphNode> nodes) {
-    Map<String, List<String>> elements = standardizedModel.elements();
+    Map<String, List<String>> elements = intermediateModel.elements();
     for (Map.Entry<String, List<String>> entry : elements.entrySet()) {
       for (String value : entry.getValue()) {
         nodes.add(new GraphNode(value, value, entry.getKey()));
@@ -37,7 +38,7 @@ public class GraphMapper {
   }
 
   private void mapRelations(List<GraphNode> nodes, List<GraphEdge> edges) {
-    Map<String, JsonNode> relations = standardizedModel.relations();
+    Map<String, JsonNode> relations = intermediateModel.relations();
     for (Map.Entry<String, JsonNode> entry : relations.entrySet()) {
       for(JsonNode relationInstance : entry.getValue()) {
         String id = entry.getKey().toLowerCase() + "-" + nodes.size();

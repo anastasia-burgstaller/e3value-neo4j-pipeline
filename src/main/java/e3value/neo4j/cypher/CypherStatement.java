@@ -1,4 +1,4 @@
-package e3value.cypher;
+package e3value.neo4j.cypher;
 
 import java.util.Map;
 

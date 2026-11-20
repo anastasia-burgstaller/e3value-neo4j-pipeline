@@ -1,9 +1,9 @@
-package e3value;
+package e3value.neo4j;
 
-import e3value.cypher.CypherStatement;
-import e3value.graph.GraphEdge;
-import e3value.graph.GraphModel;
-import e3value.graph.GraphNode;
+import e3value.neo4j.cypher.CypherStatement;
+import e3value.neo4j.graph.GraphEdge;
+import e3value.neo4j.graph.GraphModel;
+import e3value.neo4j.graph.GraphNode;
 import org.neo4j.driver.Driver;
 import org.neo4j.driver.Session;
 
