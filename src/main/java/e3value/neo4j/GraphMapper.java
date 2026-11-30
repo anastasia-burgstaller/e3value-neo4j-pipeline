@@ -3,19 +3,24 @@ package e3value.neo4j;
 import e3value.neo4j.graph.GraphEdge;
 import e3value.neo4j.graph.GraphModel;
 import e3value.neo4j.graph.GraphNode;
-import e3value.neo4j.model.IntermediateModel;
-import tools.jackson.databind.JsonNode;
+import e3value.standardized.Individual;
+import e3value.standardized.IndividualType;
+import e3value.standardized.Participant;
+import e3value.standardized.Relation;
+import e3value.standardized.RelationType;
+import e3value.standardized.StandardizedJsonModel;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class GraphMapper {
 
-  private final IntermediateModel intermediateModel;
+  private final StandardizedJsonModel standardizedJsonModel;
 
-  public GraphMapper(IntermediateModel intermediateModel) {
-    this.intermediateModel = intermediateModel;
+  public GraphMapper(StandardizedJsonModel standardizedJsonModel) {
+    this.standardizedJsonModel = standardizedJsonModel;
   }
 
   public GraphModel map() {
@@ -25,26 +30,48 @@ public class GraphMapper {
     mapNodes(nodes);
     mapRelations(nodes, edges);
 
-    return new GraphModel("12345", "TestModel", intermediateModel.metadata(), nodes, edges);
+    return new GraphModel(
+        standardizedJsonModel.modelData().id(),
+        standardizedJsonModel.modelData().name(),
+        mapMetadata(),
+        nodes,
+        edges);
+  }
+
+  private Map<String, String> mapMetadata() {
+    Map<String, String> metadata = new LinkedHashMap<>();
+    metadata.put("language", standardizedJsonModel.language());
+    metadata.put("languageVersion", standardizedJsonModel.languageVersion());
+    metadata.put("metaModelVersion", standardizedJsonModel.metaModelVersion());
+    return metadata;
   }
 
   private void mapNodes(List<GraphNode> nodes) {
-    Map<String, List<String>> elements = intermediateModel.elements();
-    for (Map.Entry<String, List<String>> entry : elements.entrySet()) {
-      for (String value : entry.getValue()) {
-        nodes.add(new GraphNode(value, value, entry.getKey()));
+    for(IndividualType individualType : standardizedJsonModel.modelData().individualTypes()) {
+      for(Individual individual : individualType.individuals()) {
+        nodes.add(new GraphNode(individual.id(), individual.name(), individualType.type(), individual.properties()));
       }
     }
   }
 
   private void mapRelations(List<GraphNode> nodes, List<GraphEdge> edges) {
-    Map<String, JsonNode> relations = intermediateModel.relations();
-    for (Map.Entry<String, JsonNode> entry : relations.entrySet()) {
-      for(JsonNode relationInstance : entry.getValue()) {
-        String id = entry.getKey().toLowerCase() + "-" + nodes.size();
-        nodes.add(new GraphNode(id, null, entry.getKey()));
-        for(Map.Entry<String, JsonNode> involvement : relationInstance.properties()) {
-          edges.add(new GraphEdge(id + "-" + involvement.getKey(), involvement.getKey(), id, involvement.getValue().asString()));
+    for(RelationType relationType : standardizedJsonModel.modelData().relationTypes()) {
+      for(Relation relation : relationType.relations()) {
+        nodes.add(new GraphNode(
+            relation.id(),
+            null,
+            relationType.type(),
+            relation.properties()
+        ));
+
+        for(Participant participant : relation.participants()) {
+          String edgeId = relation.id() + ":" + participant.role() + ":" + participant.id();
+          edges.add(new GraphEdge(
+              edgeId,
+              participant.role(),
+              relation.id(),
+              participant.id()
+          ));
         }
       }
     }
