@@ -12,8 +12,10 @@ import tools.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class E3ValueTransformer {
 
@@ -119,6 +121,36 @@ public class E3ValueTransformer {
         null,
         modelData
     );
+  }
+
+  public Set<String> findUnknownFields(Map<String, JsonNode> individuals) {
+    Set<String> unknownFields = new LinkedHashSet<String>();
+
+    for(JsonNode node : individuals.values()) {
+      Iterator<Map.Entry<String, JsonNode>> fields = node.properties().iterator();
+
+      while(fields.hasNext()) {
+        Map.Entry<String, JsonNode> field = fields.next();
+
+        String key = field.getKey();
+        JsonNode value = field.getValue();
+
+        if(key.equals("id") || key.equals("name") || key.equals("@type")) {
+          continue;
+        }
+
+        if(E3ValueRelationType.fromJsonField(key).isPresent()) {
+          continue;
+        }
+
+        if(value.isValueNode()) {
+          continue;
+        }
+
+        unknownFields.add(key);
+      }
+    }
+    return unknownFields;
   }
 
   private void collectIndividualsRecursively(JsonNode node, Map<String, JsonNode> individuals) {
