@@ -15,6 +15,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static e3value.neo4j.graph.GraphNodeKind.INDIVIDUAL;
+import static e3value.neo4j.graph.GraphNodeKind.RELATION;
+
 public class GraphMapper {
 
   private final StandardizedJsonModel standardizedJsonModel;
@@ -49,7 +52,13 @@ public class GraphMapper {
   private void mapNodes(List<GraphNode> nodes) {
     for(IndividualType individualType : standardizedJsonModel.modelData().individualTypes()) {
       for(Individual individual : individualType.individuals()) {
-        nodes.add(new GraphNode(individual.id(), individual.name(), individualType.type(), individual.properties()));
+        nodes.add(new GraphNode(
+            individual.id(),
+            individual.name(),
+            individualType.type(),
+            individualType.originalType(),
+            INDIVIDUAL,
+            individual.properties()));
       }
     }
   }
@@ -61,6 +70,8 @@ public class GraphMapper {
             relation.id(),
             null,
             relationType.type(),
+            null,
+            RELATION,
             relation.properties()
         ));
 

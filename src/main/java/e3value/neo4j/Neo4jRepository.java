@@ -51,15 +51,26 @@ public class Neo4jRepository {
   private void saveNodes(GraphModel graphModel, List<CypherStatement> cypherStatements) {
     for (GraphNode node : graphModel.nodes()) {
       for(String key : node.properties().keySet()) {
-        if(key.equals("id") || key.equals("modelId") || key.equals("name")) {
+        if(key.equals("id")
+            || key.equals("modelId")
+            || key.equals("name")
+            || key.equals("modelLanguage")
+            || key.equals("originalType")
+            || key.equals("nodeKind")) {
           throw new IllegalArgumentException("Reserved property name" + key);
+        }
+
+        if("Model".equals(node.type())) {
+          throw new IllegalArgumentException("Reserved node label: Model");
         }
       }
       String cypher = """
                 MATCH (m:Model {id: $modelId, modelLanguage: $modelLanguage})
-                MERGE (n:$($type) {id: $id, modelLanguage: $modelLanguage})
+                MERGE (n:$($type) {id: $id, modelLanguage: $modelLanguage, nodeKind: $nodeKind})
+                SET n:$($type)
                 SET n.name = $name
                 SET n += $properties
+                SET n.originalType = $originalType
                 MERGE (n)-[:PART_OF]->(m)
                 """;
       Map<String, Object> params = new HashMap<>();
@@ -68,6 +79,8 @@ public class Neo4jRepository {
       params.put("name", node.name());
       params.put("modelId", graphModel.id());
       params.put("modelLanguage", graphModel.metadata().get("language"));
+      params.put("originalType", node.originalType());
+      params.put("nodeKind", node.kind().name());
       params.put("properties", node.properties());
       cypherStatements.add(new CypherStatement(cypher, params));
     }
@@ -76,8 +89,16 @@ public class Neo4jRepository {
   private void saveEdges(GraphModel graphModel, List<CypherStatement> cypherStatements) {
     for (GraphEdge edge : graphModel.edges()) {
       String cypher = """
-                MATCH (s {id: $sourceId, modelId: $modelId, modelLanguage: $modelLanguage})
-                MATCH (t {id: $targetId, modelId: $modelId, modelLanguage: $modelLanguage})
+                MATCH (s: GraphNode {
+                id: $sourceId, 
+                modelId: $modelId, 
+                modelLanguage: $modelLanguage, 
+                nodeKind: "RELATION"})
+                MATCH (t {
+                id: $targetId, 
+                modelId: $modelId, 
+                modelLanguage: $modelLanguage,
+                nodeKind: "INDIVIDUAL"})
                 MERGE (s)-[r:$($name) {id: $id}]->(t)
                 """;
       Map<String, Object> params = new HashMap<>();
