@@ -50,7 +50,13 @@ public class Neo4jRepository {
 
   private void saveNodes(GraphModel graphModel, List<CypherStatement> cypherStatements) {
     for (GraphNode node : graphModel.nodes()) {
+
+      if("Model".equals(node.type())) {
+        throw new IllegalArgumentException("Reserved node label: Model");
+      }
+
       for(String key : node.properties().keySet()) {
+
         if(key.equals("id")
             || key.equals("modelId")
             || key.equals("name")
@@ -59,14 +65,10 @@ public class Neo4jRepository {
             || key.equals("nodeKind")) {
           throw new IllegalArgumentException("Reserved property name" + key);
         }
-
-        if("Model".equals(node.type())) {
-          throw new IllegalArgumentException("Reserved node label: Model");
-        }
       }
       String cypher = """
-                MATCH (m:Model {id: $modelId, modelLanguage: $modelLanguage})
-                MERGE (n:$($type) {id: $id, modelLanguage: $modelLanguage, nodeKind: $nodeKind})
+                MATCH (m:Model {id: $modelId, language: $modelLanguage})
+                MERGE (n:GraphNode {id: $id, modelId: $modelId, modelLanguage: $modelLanguage, nodeKind: $nodeKind})
                 SET n:$($type)
                 SET n.name = $name
                 SET n += $properties
@@ -94,7 +96,7 @@ public class Neo4jRepository {
                 modelId: $modelId, 
                 modelLanguage: $modelLanguage, 
                 nodeKind: "RELATION"})
-                MATCH (t {
+                MATCH (t: GraphNode {
                 id: $targetId, 
                 modelId: $modelId, 
                 modelLanguage: $modelLanguage,
