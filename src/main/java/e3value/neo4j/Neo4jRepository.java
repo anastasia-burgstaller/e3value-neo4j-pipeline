@@ -62,7 +62,8 @@ public class Neo4jRepository {
             || key.equals("name")
             || key.equals("modelLanguage")
             || key.equals("originalType")
-            || key.equals("nodeKind")) {
+            || key.equals("nodeKind")
+            || key.equals("displayName")) {
           throw new IllegalArgumentException("Reserved property name" + key);
         }
       }
@@ -73,6 +74,7 @@ public class Neo4jRepository {
                 SET n.name = $name
                 SET n += $properties
                 SET n.originalType = $originalType
+                SET n.displayName = $displayName
                 MERGE (n)-[:PART_OF]->(m)
                 """;
       Map<String, Object> params = new HashMap<>();
@@ -84,6 +86,7 @@ public class Neo4jRepository {
       params.put("originalType", node.originalType());
       params.put("nodeKind", node.kind().name());
       params.put("properties", node.properties());
+      params.put("displayName", createDisplayName(node));
       cypherStatements.add(new CypherStatement(cypher, params));
     }
   }
@@ -112,5 +115,16 @@ public class Neo4jRepository {
       params.put("modelLanguage", graphModel.metadata().get("language"));
       cypherStatements.add(new CypherStatement(cypher, params));
     }
+  }
+
+  private String createDisplayName(GraphNode node) {
+    if(node.name() != null && !node.name().isBlank()) {
+      return node.name();
+    }
+
+    if(node.id().startsWith(node.type() + ":")) {
+      return node.id();
+    }
+    return node.type() + ":" + node.id();
   }
 }
