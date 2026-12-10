@@ -85,7 +85,7 @@ public class Neo4jRepository {
       params.put("modelLanguage", graphModel.metadata().get("language"));
       params.put("originalType", node.originalType());
       params.put("nodeKind", node.kind().name());
-      params.put("properties", node.properties());
+      params.put("properties", prefixProperties(node.properties()));
       params.put("displayName", createDisplayName(node));
       cypherStatements.add(new CypherStatement(cypher, params));
     }
@@ -126,5 +126,15 @@ public class Neo4jRepository {
       return node.id();
     }
     return node.type() + ":" + node.id();
+  }
+
+  private Map<String, Object> prefixProperties(Map<String, Object> properties) {
+    Map<String, Object> prefixedProperties = new HashMap<>();
+
+    for(Map.Entry<String, Object> entry : properties.entrySet()) {
+      prefixedProperties.put("prop__" + entry.getKey(), entry.getValue());
+    }
+
+    return prefixedProperties;
   }
 }
