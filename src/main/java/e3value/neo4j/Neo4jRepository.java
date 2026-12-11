@@ -20,12 +20,12 @@ public class Neo4jRepository {
     this.driver = driver;
   }
 
-  public void saveGraph(GraphModel graphModel) {
+  public void saveGraph(GraphModel graphModel, String modelKey) {
     try(Session session = driver.session()) {
       List<CypherStatement> cypherStatements = new ArrayList<>();
-      saveModel(graphModel, cypherStatements);
-      saveNodes(graphModel, cypherStatements);
-      saveEdges(graphModel, cypherStatements);
+      saveModel(graphModel, modelKey, cypherStatements);
+      saveNodes(graphModel, modelKey, cypherStatements);
+      saveEdges(graphModel, modelKey, cypherStatements);
       session.executeWriteWithoutResult(tx -> {
         for (CypherStatement statement : cypherStatements) {
           tx.run(statement.cypher(), statement.parameters());
@@ -34,13 +34,15 @@ public class Neo4jRepository {
     }
   }
 
-  private void saveModel(GraphModel graphModel, List<CypherStatement> cypherStatements) {
+  private void saveModel(GraphModel graphModel, String modelKey, List<CypherStatement> cypherStatements) {
     String cypher = """
-                MERGE (m:Model {id: $id, language: $language})
+                MERGE (m:Model {modelKey: $modelKey, language: $language})
+                SET m.id = $id
                 SET m.name = $name
                 SET m += $metadata
                 """;
     Map<String, Object> params = new HashMap<>();
+    params.put("modelKey", modelKey);
     params.put("id", graphModel.id());
     params.put("name", graphModel.name());
     params.put("language", graphModel.metadata().get("language"));
@@ -48,29 +50,18 @@ public class Neo4jRepository {
     cypherStatements.add(new CypherStatement(cypher, params));
   }
 
-  private void saveNodes(GraphModel graphModel, List<CypherStatement> cypherStatements) {
+  private void saveNodes(GraphModel graphModel, String modelKey, List<CypherStatement> cypherStatements) {
     for (GraphNode node : graphModel.nodes()) {
 
       if("Model".equals(node.type())) {
         throw new IllegalArgumentException("Reserved node label: Model");
       }
 
-      for(String key : node.properties().keySet()) {
-
-        if(key.equals("id")
-            || key.equals("modelId")
-            || key.equals("name")
-            || key.equals("modelLanguage")
-            || key.equals("originalType")
-            || key.equals("nodeKind")
-            || key.equals("displayName")) {
-          throw new IllegalArgumentException("Reserved property name" + key);
-        }
-      }
       String cypher = """
-                MATCH (m:Model {id: $modelId, language: $modelLanguage})
-                MERGE (n:GraphNode {id: $id, modelId: $modelId, modelLanguage: $modelLanguage, nodeKind: $nodeKind})
+                MATCH (m:Model {modelKey: $modelKey, language: $modelLanguage})
+                MERGE (n:GraphNode {id: $id, modelKey: $modelKey, modelId: $modelId, modelLanguage: $modelLanguage, nodeKind: $nodeKind})
                 SET n:$($type)
+                SET n.modelId = $modelId
                 SET n.name = $name
                 SET n += $properties
                 SET n.originalType = $originalType
@@ -81,6 +72,7 @@ public class Neo4jRepository {
       params.put("type", node.type());
       params.put("id", node.id());
       params.put("name", node.name());
+      params.put("modelKey", modelKey);
       params.put("modelId", graphModel.id());
       params.put("modelLanguage", graphModel.metadata().get("language"));
       params.put("originalType", node.originalType());
@@ -91,17 +83,17 @@ public class Neo4jRepository {
     }
   }
 
-  private void saveEdges(GraphModel graphModel, List<CypherStatement> cypherStatements) {
+  private void saveEdges(GraphModel graphModel, String modelKey, List<CypherStatement> cypherStatements) {
     for (GraphEdge edge : graphModel.edges()) {
       String cypher = """
                 MATCH (s: GraphNode {
                 id: $sourceId, 
-                modelId: $modelId, 
+                modelKey: $modelKey, 
                 modelLanguage: $modelLanguage, 
                 nodeKind: "RELATION"})
                 MATCH (t: GraphNode {
                 id: $targetId, 
-                modelId: $modelId, 
+                modelKey: $modelKey, 
                 modelLanguage: $modelLanguage,
                 nodeKind: "INDIVIDUAL"})
                 MERGE (s)-[r:$($name) {id: $id}]->(t)
@@ -111,7 +103,7 @@ public class Neo4jRepository {
       params.put("targetId", edge.targetId());
       params.put("name", edge.name());
       params.put("id", edge.id());
-      params.put("modelId", graphModel.id());
+      params.put("modelKey", modelKey);
       params.put("modelLanguage", graphModel.metadata().get("language"));
       cypherStatements.add(new CypherStatement(cypher, params));
     }

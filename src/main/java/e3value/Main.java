@@ -149,7 +149,9 @@ public class Main implements Callable<Integer> {
       Neo4jRepository neo4jRepository =
           new Neo4jRepository(driver);
 
-      neo4jRepository.saveGraph(graphModel);
+      String modelKey = inputPath.toRealPath().toUri().toString();
+
+      neo4jRepository.saveGraph(graphModel, modelKey);
 
       System.out.println("Graph created.");
     }
