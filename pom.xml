@@ -37,6 +37,17 @@
             <artifactId>picocli</artifactId>
             <version>4.7.7</version>
         </dependency>
+        <dependency>
+            <groupId>jakarta.xml.bind</groupId>
+            <artifactId>jakarta.xml.bind-api</artifactId>
+            <version>4.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jaxb</groupId>
+            <artifactId>jaxb-runtime</artifactId>
+            <version>4.0.4</version>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -87,6 +98,35 @@
                                     </manifestEntries>
                                 </transformer>
                             </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>jaxb2-maven-plugin</artifactId>
+                <version>3.1.0</version>
+
+                <executions>
+                    <execution>
+                        <id>xjc-v31</id>
+
+                        <goals>
+                            <goal>xjc</goal>
+                        </goals>
+
+                        <configuration>
+                            <sources>
+                                <source>src/main/resources/xsd/v31</source>
+                            </sources>
+
+                            <packageName>archimate.jaxb.v31</packageName>
+
+                            <outputDirectory>
+                                ${project.build.directory}/generated-sources/jaxb/v31
+                            </outputDirectory>
+
+                            <clearOutputDir>true</clearOutputDir>
                         </configuration>
                     </execution>
                 </executions>
