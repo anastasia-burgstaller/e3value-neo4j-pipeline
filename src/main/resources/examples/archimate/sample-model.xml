@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Diagram.xsd"
+       identifier="id-sample-model">
+    <name xml:lang="en">Sample Round-Trip Model</name>
+    <properties>
+        <property propertyDefinitionRef="propid-note">
+            <value xml:lang="en">model-level-note</value>
+        </property>
+    </properties>
+
+    <elements>
+        <element identifier="id-actor" xsi:type="BusinessActor">
+            <name xml:lang="en">Sample Actor</name>
+            <documentation xml:lang="en">Some documentation text.</documentation>
+            <properties>
+                <property propertyDefinitionRef="propid-note">
+                    <value xml:lang="en">actor-note-value</value>
+                </property>
+            </properties>
+        </element>
+        <element identifier="id-role" xsi:type="BusinessRole">
+            <!-- deliberately no name, no documentation, no properties: exercises the null/omitted-field paths -->
+        </element>
+        <element identifier="id-junction" xsi:type="AndJunction">
+            <name xml:lang="en">Sample Junction</name>
+        </element>
+    </elements>
+
+    <relationships>
+        <relationship identifier="id-assoc" source="id-actor" target="id-role" xsi:type="Association" isDirected="true">
+            <name xml:lang="en">assigned to</name>
+        </relationship>
+        <relationship identifier="id-access" source="id-role" target="id-actor" xsi:type="Access" accessType="Write">
+            <name xml:lang="en">writes to</name>
+        </relationship>
+    </relationships>
+
+    <propertyDefinitions>
+        <propertyDefinition identifier="propid-note" type="string">
+            <name xml:lang="en">Note</name>
+        </propertyDefinition>
+        <propertyDefinition identifier="propid-unused" type="string">
+            <name xml:lang="en">Unused Definition</name>
+        </propertyDefinition>
+    </propertyDefinitions>
+</model>
