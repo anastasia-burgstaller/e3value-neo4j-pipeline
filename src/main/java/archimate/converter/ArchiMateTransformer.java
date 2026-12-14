@@ -211,7 +211,7 @@ public class ArchiMateTransformer {
 
     if(relationship instanceof Access access) {
       if(access.getAccessType() != null) {
-        properties.put("accessType", access.getAccessType());
+        properties.put("accessType", access.getAccessType().value());
       }
     }
 

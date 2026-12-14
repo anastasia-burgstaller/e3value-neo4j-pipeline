@@ -4,6 +4,7 @@ import e3value.neo4j.cypher.CypherStatement;
 import e3value.neo4j.graph.GraphEdge;
 import e3value.neo4j.graph.GraphModel;
 import e3value.neo4j.graph.GraphNode;
+import e3value.standardized.PropertyDefinition;
 import org.neo4j.driver.Driver;
 import org.neo4j.driver.Session;
 
@@ -24,6 +25,7 @@ public class Neo4jRepository {
     try(Session session = driver.session()) {
       List<CypherStatement> cypherStatements = new ArrayList<>();
       saveModel(graphModel, modelKey, cypherStatements);
+      savePropertyDefinitions(graphModel, modelKey, cypherStatements);
       saveNodes(graphModel, modelKey, cypherStatements);
       saveEdges(graphModel, modelKey, cypherStatements);
       session.executeWriteWithoutResult(tx -> {
@@ -40,6 +42,7 @@ public class Neo4jRepository {
                 SET m.id = $id
                 SET m.name = $name
                 SET m += $metadata
+                SET m += $properties
                 """;
     Map<String, Object> params = new HashMap<>();
     params.put("modelKey", modelKey);
@@ -47,6 +50,7 @@ public class Neo4jRepository {
     params.put("name", graphModel.name());
     params.put("language", graphModel.metadata().get("language"));
     params.put("metadata", graphModel.metadata());
+    params.put("properties", prefixProperties(graphModel.properties()));
     cypherStatements.add(new CypherStatement(cypher, params));
   }
 
@@ -128,5 +132,34 @@ public class Neo4jRepository {
     }
 
     return prefixedProperties;
+  }
+
+  private void savePropertyDefinitions(GraphModel graphModel, String modelKey, List<CypherStatement> cypherStatements) {
+    for(PropertyDefinition definition: graphModel.propertyDefinitions()) {
+      String cypher = """
+        MATCH (m:Model {
+            modelKey: $modelKey,
+            language: $language
+        })
+        MERGE (p:PropertyDefinition:Metadata {
+            id: $id,
+            modelKey: $modelKey,
+            modelLanguage: $language
+        })
+        SET p.name = $name
+        SET p.dataType = $dataType
+        MERGE (m)-[:DEFINES_PROPERTY]->(p)
+        """;
+
+      Map<String, Object> params = new HashMap<>();
+
+      params.put("id", definition.id());
+      params.put("name", definition.name());
+      params.put("dataType", definition.dataType());
+      params.put("modelKey", modelKey);
+      params.put("language", graphModel.metadata().get("language"));
+
+      cypherStatements.add(new CypherStatement(cypher, params));
+    }
   }
 }

@@ -38,7 +38,9 @@ public class GraphMapper {
         standardizedJsonModel.modelData().name(),
         mapMetadata(),
         nodes,
-        edges);
+        edges,
+        standardizedJsonModel.modelData().properties(),
+        standardizedJsonModel.modelData().propertyDefinitions());
   }
 
   private Map<String, String> mapMetadata() {
