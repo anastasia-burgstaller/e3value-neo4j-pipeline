@@ -1,22 +1,29 @@
 package archimate.converter;
 
 import archimate.io.ArchiMateXmlReader;
+import archimate.jaxb.v31.Access;
+import archimate.jaxb.v31.Association;
 import archimate.jaxb.v31.ElementType;
 import archimate.jaxb.v31.ElementsType;
+import archimate.jaxb.v31.Influence;
 import archimate.jaxb.v31.ModelType;
+import archimate.jaxb.v31.PropertiesType;
+import archimate.jaxb.v31.PropertyDefinitionType;
+import archimate.jaxb.v31.PropertyDefinitionsType;
+import archimate.jaxb.v31.PropertyType;
 import archimate.jaxb.v31.RelationshipType;
 import archimate.jaxb.v31.RelationshipsType;
 import e3value.standardized.Individual;
 import e3value.standardized.IndividualType;
 import e3value.standardized.ModelData;
 import e3value.standardized.Participant;
+import e3value.standardized.PropertyDefinition;
 import e3value.standardized.Relation;
 import e3value.standardized.RelationType;
 import e3value.standardized.StandardizedJsonModel;
 import jakarta.xml.bind.JAXBElement;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,15 +66,16 @@ public class ArchiMateTransformer {
     return groups;
   }
 
-  private Individual createIndividual(ElementType element) {
+  private Individual createIndividual(ElementType element, Map<String, PropertyDefinition> definitions) {
     String id = element.getIdentifier();
 
     String name = LangStringUtils.resolvePreferredName(element.getNameGroup(), preferredLang);
 
-    return new Individual(id, name, Map.of());
+    return new Individual(id, name, extractIndividualProperties(element, definitions));
   }
 
-  public List<IndividualType> createIndividualType(Map<String, List<ElementType>> groups) {
+  public List<IndividualType> createIndividualTypes(Map<String, List<ElementType>> groups,
+                                                   Map<String, PropertyDefinition> definitions) {
     List<IndividualType> individualTypes = new ArrayList<>();
 
     for(Map.Entry<String, List<ElementType>> entry : groups.entrySet()) {
@@ -76,7 +84,7 @@ public class ArchiMateTransformer {
       List<Individual> individuals = new ArrayList<>();
 
       for(ElementType element : entry.getValue()) {
-        individuals.add(createIndividual(element));
+        individuals.add(createIndividual(element, definitions));
       }
 
       individualTypes.add(new IndividualType(type, type, individuals));
@@ -87,18 +95,30 @@ public class ArchiMateTransformer {
   public StandardizedJsonModel transform(ArchiMateXmlReader.UnmarshalResult input) {
     ModelType model = extractModelType(input.jaxbModel());
 
-    Map<String, List<ElementType>> individualGroups = groupIndividualsByType(model.getElements());
+    Map<String, PropertyDefinition> definitions =
+        convertPropertyDefinitions(model.getPropertyDefinitions());
 
-    List<IndividualType> individualTypes = createIndividualType(individualGroups);
+    Map<String, Object> modelProperties =
+        convertProperties(model.getProperties(), definitions);
 
-    Map<String, List<RelationshipType>> relationshipGroups = groupRelationshipByType(model.getRelationships());
+    Map<String, List<ElementType>> individualGroups =
+        groupIndividualsByType(model.getElements());
 
-    List<RelationType> relationTypes = createRelationTypes(relationshipGroups);
+    List<IndividualType> individualTypes =
+        createIndividualTypes(individualGroups, definitions);
+
+    Map<String, List<RelationshipType>> relationshipGroups =
+        groupRelationshipsByType(model.getRelationships());
+
+    List<RelationType> relationTypes =
+        createRelationTypes(relationshipGroups, definitions);
 
     ModelData modelData = new ModelData(model.getIdentifier(),
         LangStringUtils.resolvePreferredName(model.getNameGroup(), preferredLang),
         individualTypes,
-        relationTypes);
+        relationTypes,
+        modelProperties,
+        new ArrayList<>(definitions.values()));
 
     return new StandardizedJsonModel("ArchiMate", input.version().getValue(), null, modelData);
   }
@@ -113,7 +133,7 @@ public class ArchiMateTransformer {
     return  ((ElementType) ref).getIdentifier();
   }
 
-  public Map<String, List<RelationshipType>> groupRelationshipByType(RelationshipsType relationships) {
+  public Map<String, List<RelationshipType>> groupRelationshipsByType(RelationshipsType relationships) {
     Map<String, List<RelationshipType>> groups = new LinkedHashMap<>();
 
     if(relationships == null) {
@@ -128,7 +148,7 @@ public class ArchiMateTransformer {
     return groups;
   }
 
-  private Relation createRelation(RelationshipType relationship) {
+  private Relation createRelation(RelationshipType relationship, Map<String, PropertyDefinition> definitions) {
     String id = relationship.getIdentifier();
 
     String sourceId = resolveReferenceId(relationship.getSource());
@@ -138,18 +158,11 @@ public class ArchiMateTransformer {
         new Participant("source", sourceId),
         new Participant("target", targetId));
 
-    Map<String, Object> properties = new LinkedHashMap<>();
-
-    String name = LangStringUtils.resolvePreferredName(relationship.getNameGroup(), preferredLang);
-
-    if(name != null) {
-      properties.put("name", name);
-    }
-
-    return new Relation(id, participants, properties);
+    return new Relation(id, participants, extractRelationProperties(relationship, definitions));
   }
 
-  public List<RelationType> createRelationTypes(Map<String, List<RelationshipType>> groups) {
+  public List<RelationType> createRelationTypes(Map<String, List<RelationshipType>> groups,
+                                                Map<String, PropertyDefinition> definitions) {
     List<RelationType> relationTypes = new ArrayList<>();
 
     for(Map.Entry<String, List<RelationshipType>> entry : groups.entrySet()) {
@@ -158,11 +171,112 @@ public class ArchiMateTransformer {
       List<Relation> relations = new ArrayList<>();
 
       for(RelationshipType relationship : entry.getValue()) {
-        relations.add(createRelation(relationship));
+        relations.add(createRelation(relationship, definitions));
       }
 
       relationTypes.add(new RelationType(type, relations));
     }
     return relationTypes;
+  }
+
+  private Map<String, Object> extractIndividualProperties(ElementType element, Map<String, PropertyDefinition> definitions) {
+    Map<String, Object> properties = new LinkedHashMap<>();
+
+    String documentation = LangStringUtils.resolvePreferredDocumentation(element.getDocumentation(), preferredLang);
+
+    if(documentation != null) {
+      properties.put("documentation", documentation);
+    }
+
+    properties.putAll(convertProperties(element.getProperties(), definitions));
+
+    return properties;
+  }
+
+  private Map<String, Object> extractRelationProperties(RelationshipType relationship,
+                                                        Map<String, PropertyDefinition> definitions) {
+    Map<String, Object> properties = new LinkedHashMap<>();
+
+    String name = LangStringUtils.resolvePreferredName(relationship.getNameGroup(), preferredLang);
+
+    if(name != null) {
+      properties.put("name", name);
+    }
+
+    String documentation = LangStringUtils.resolvePreferredDocumentation(relationship.getDocumentation(), preferredLang);
+
+    if(documentation != null) {
+      properties.put("documentation", documentation);
+    }
+
+    if(relationship instanceof Access access) {
+      if(access.getAccessType() != null) {
+        properties.put("accessType", access.getAccessType());
+      }
+    }
+
+    if(relationship instanceof Association association) {
+      properties.put("isDirected", association.isIsDirected());
+    }
+
+    if(relationship instanceof Influence influence) {
+      if(influence.getModifier() != null) {
+        properties.put("modifier", influence.getModifier());
+      }
+    }
+
+    properties.putAll(convertProperties(relationship.getProperties(), definitions));
+
+    return properties;
+  }
+
+  private PropertyDefinition convertPropertyDefinition(PropertyDefinitionType definition) {
+    return new PropertyDefinition(
+        definition.getIdentifier(),
+        LangStringUtils.resolvePreferredName(definition.getNameGroup(), preferredLang),
+        definition.getType().value()
+    );
+  }
+
+  private Map<String, PropertyDefinition> convertPropertyDefinitions(PropertyDefinitionsType definitions) {
+    Map<String, PropertyDefinition> properties = new LinkedHashMap<>();
+
+    if(definitions == null) {
+      return properties;
+    }
+
+    for(PropertyDefinitionType definition : definitions.getPropertyDefinition()) {
+      PropertyDefinition converted = convertPropertyDefinition(definition);
+      properties.put(converted.id(), converted);
+    }
+    return properties;
+  }
+
+  private Map<String, Object> convertProperties(PropertiesType properties, Map<String, PropertyDefinition> definitions) {
+    Map<String, Object> result = new LinkedHashMap<>();
+
+    if(properties == null) {
+      return result;
+    }
+
+    for(PropertyType property : properties.getProperty()) {
+      Object ref = property.getPropertyDefinitionRef();
+
+      if(!(ref instanceof PropertyDefinitionType definition)) {
+        throw new IllegalStateException(
+            "Property reference resolved to unexpected type: "
+                + (ref == null ? "null" : ref.getClass()));
+      }
+      String definitionId = definition.getIdentifier();
+
+      if(!definitions.containsKey(definitionId)) {
+        throw new IllegalStateException("Unknown property definition: " + definitionId);
+      }
+
+      String value = LangStringUtils.resolvePreferredValue(property.getValue(), preferredLang);
+
+      result.put("custom__" + definitionId, value);
+    }
+    return result;
   }
 }
