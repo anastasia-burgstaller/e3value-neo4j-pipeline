@@ -1,10 +1,10 @@
-import e3value.converter.E3ValueTransformer;
-import e3value.io.JsonModelReader;
-import e3value.standardized.Individual;
-import e3value.standardized.Participant;
-import e3value.standardized.Relation;
-import e3value.standardized.RelationType;
-import e3value.standardized.StandardizedJsonModel;
+import modeltoolkit.e3value.converter.E3ValueTransformer;
+import modeltoolkit.e3value.io.JsonModelReader;
+import modeltoolkit.standardized.Individual;
+import modeltoolkit.standardized.Participant;
+import modeltoolkit.standardized.Relation;
+import modeltoolkit.standardized.RelationType;
+import modeltoolkit.standardized.StandardizedJsonModel;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -40,7 +40,7 @@ class E3ValueTransformerTest {
 
     assertEquals(80, individualCount);
     assertEquals(93, relationCount);
-    assertEquals("e3value", result.language());
+    assertEquals("modeltoolkit/e3value", result.language());
     assertEquals("0", result.modelData().id());
     assertEquals("and", result.modelData().name());
   }

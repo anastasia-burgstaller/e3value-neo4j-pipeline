@@ -1,8 +1,8 @@
-import e3value.io.StandardizedJsonReader;
-import e3value.standardized.Individual;
-import e3value.standardized.Participant;
-import e3value.standardized.Relation;
-import e3value.standardized.StandardizedJsonModel;
+import modeltoolkit.io.StandardizedJsonReader;
+import modeltoolkit.standardized.Individual;
+import modeltoolkit.standardized.Participant;
+import modeltoolkit.standardized.Relation;
+import modeltoolkit.standardized.StandardizedJsonModel;
 import org.junit.jupiter.api.Test;
 
 
@@ -22,7 +22,7 @@ public class StandardizedJsonReaderTest {
 
     StandardizedJsonModel result = reader.read(Path.of("src/test/resources/standardized.json"));
 
-    assertEquals("e3value", result.language());
+    assertEquals("modeltoolkit/e3value", result.language());
     assertNull(result.languageVersion());
     assertNull(result.metaModelVersion());
 
