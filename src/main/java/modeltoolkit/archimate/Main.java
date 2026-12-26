@@ -14,7 +14,9 @@ public class Main {
 
   public static void main(String[] args) throws Exception {
 
-    Path inputPath = Path.of("src/main/resources/examples/archimate/sample-model.xml");
+    Path inputPath = Path.of(
+        "src/main/resources/examples/archimate/onlinehandel-archimate.xml"
+    );
 
     var input = ArchiMateXmlReader.unmarshal(inputPath.toFile());
 
@@ -24,7 +26,7 @@ public class Main {
 
     JsonWriter writer = new JsonWriter();
 
-    writer.write(standardizedModel, Path.of("target/archimate-standardized.json"));
+    writer.write(standardizedModel, Path.of("target/onlinehandel-archimate-standardized.json"));
 
     System.out.println("Transformation completed!");
 
