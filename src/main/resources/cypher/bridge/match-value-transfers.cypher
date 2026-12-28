@@ -88,7 +88,6 @@ ON CREATE SET m.status = 'CANDIDATE'
 SET m.sourceType = 'ValueTransfer',
     m.targetType = 'Flow',
     m.reason = 'Compatible types, matching endpoints and matching transfer direction',
-    m.reference = 'Engelsman2022-G8',
     m.name = coalesce(v.name, v.displayName)
              + ' - ' +
              coalesce(f.prop__name, f.displayName)

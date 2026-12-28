@@ -56,6 +56,17 @@ public class Main {
           + result.relationMatches());
       System.out.println("Total matches: "
           + result.totalMatches());
+
+      Path reportPath = Path.of("target", "bridge-report.csv");
+
+      repository.exportCsv(
+          sourceModelKey,
+          targetModelKey,
+          reportPath
+      );
+
+      System.out.println("CSV report created: "
+          + reportPath.toAbsolutePath());
     }
   }
 }

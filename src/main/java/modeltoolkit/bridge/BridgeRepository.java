@@ -6,6 +6,9 @@ import org.neo4j.driver.Session;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Map;
 
 public class BridgeRepository {
@@ -91,6 +94,63 @@ public class BridgeRepository {
           StandardCharsets.UTF_8
       );
     }
+  }
+
+  public void exportCsv(String sourceModelKey, String targetModelKey, Path outputPath) throws IOException {
+    Map<String, Object> parameters = Map.of(
+        "sourceModelKey", sourceModelKey,
+        "targetModelKey", targetModelKey
+    );
+
+    String query = readCypher("export-matches.cypher");
+
+    String[] columns = {
+        "classification",
+        "ruleId",
+        "sourceModelKey",
+        "sourceId",
+        "sourceType",
+        "sourceName",
+        "sourceKind",
+        "targetModelKey",
+        "targetId",
+        "targetType",
+        "targetName",
+        "targetKind",
+        "reason",
+        "status"
+    };
+
+    var lines = new ArrayList<String>();
+
+    lines.add(String.join(";", columns));
+
+    try (Session session = driver.session()) {
+
+      var records = session.executeRead(tx ->
+          tx.run(query, parameters).list()
+      );
+
+      for (var record : records) {
+
+        var values = new ArrayList<String>();
+
+        for (String column : columns) {
+          String value = record.get(column).asString("");
+          values.add(escapeCsv(value));
+        }
+
+        lines.add(String.join(";", values));
+      }
+    }
+
+    Files.createDirectories(outputPath.toAbsolutePath().getParent());
+
+    Files.write(outputPath, lines, StandardCharsets.UTF_8);
+  }
+
+  private String escapeCsv(String value) {
+    return "\"" + value.replace("\"", "\"\"") + "\"";
   }
 
   public record MatchingResult(

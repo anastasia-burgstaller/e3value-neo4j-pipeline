@@ -47,7 +47,6 @@ ON CREATE SET rm.status = 'CANDIDATE'
 SET rm.sourceType = 'performsValueActivity',
     rm.targetType = 'Assignment',
     rm.reason = 'Compatible relation types, matching actors and identical activity names',
-    rm.reference = 'Own rule based on language specifications',
     rm.name = 'performsValueActivity - Assignment: '
               + eActivity.name
 
